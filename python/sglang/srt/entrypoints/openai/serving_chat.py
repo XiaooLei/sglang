@@ -1251,11 +1251,21 @@ class OpenAIServingChat(OpenAIServingBase):
                 or request.chat_template_kwargs.get("thinking") is not False
             )
         if self.reasoning_parser in ["qwen3", "glm45", "nemotron_3", "interns1"]:
-            # Models that thinking by default, and can be disabled by setting enable_thinking=False
+            # Special case: Qwen3.5-0.8B and smaller models default to non-thinking
+            # Check if the model is a small Qwen3.5 model that doesn't support thinking
+            model_name = getattr(request, "model", "").lower()
+            if "qwen3.5" in model_name and ("0.8b" in model_name or "0.6b" in model_name or "0.5b" in model_name):
+                # Small Qwen3.5 models default to non-thinking
+                return (
+                    request.chat_template_kwargs
+                    and request.chat_template_kwargs.get("enable_thinking") is True
+                )
+            # Other models: thinking by default, can be disabled by setting enable_thinking=False
             return (
                 not request.chat_template_kwargs
                 or request.chat_template_kwargs.get("enable_thinking") is not False
             )
+
         return True  # default
 
     async def _process_tool_call_stream(
